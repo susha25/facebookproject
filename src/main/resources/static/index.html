@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Facebook Integration</title>
+	<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+	<div id="container">
+	<h2>Post & Retrive Facebook Post</h2>
+	
+	<div class="section">
+    <h2>Post Text To Facebook Page</h2>
+
+    <input type="text" id="msg" placeholder="Enter Post Text" />
+    <button onclick="createPost()">Post</button><br>
+	<p id="postResult"></p>
+	</div>
+	
+	<div class="section">
+    <h2>Fetch Comments</h2>
+    <input type="text" id="postId" placeholder="Post ID" />
+    <button onclick="getComments()">Get Comments</button><br>
+	<h2>Fetch Likes</h2>
+	<button onclick="getLikes()">Get Likes</button><br>
+	<p id="commentInfo"></p>
+	</div>
+	
+	<div class="section">
+	<h2>Post Image To Facebook Page</h2>
+
+	<form id="imageForm" enctype="multipart/form-data">
+	    <input type="file" name="image" id="image" required />
+	    <input type="text" id="caption" name="caption" placeholder="Enter caption" />
+	    <button type="button" onclick="upload()">Upload</button><br>
+		<p id="uploadImageInfo"></p>
+	</form>
+	</div>
+	</div>
+
+	<script>
+	    function createPost() {
+	        let msg = document.getElementById("msg").value;
+
+	        fetch("/api/facebook/post?message=" + msg, { method: "POST" })
+	            .then(res => res.text())
+	            .then(data =>document.getElementById("postResult").innerHTML = data);
+	    }
+
+	    function getComments() {
+	        let postId = document.getElementById("postId").value;
+
+	        fetch("/api/facebook/comments?postId=" + postId)
+	            .then(res => res.json())
+	            .then(data => {
+	                let html = "";
+
+	                data.forEach(c => {
+	                    html += `
+	                        <div>
+	                            <strong>Comment Id:</strong> ${c.id}<br>
+	                            <strong>Comment Message:</strong> ${c.message}<br>
+	                            <strong>Comment From:</strong> ${c.commentFrom || "Unknown"}<br>
+	                            <hr>
+	                        </div>
+	                    `;
+	                });
+
+	                document.getElementById("commentInfo").innerHTML = html;
+	            });
+	    }
+
+	    function upload() {
+	        let formData = new FormData();
+	        let file = document.getElementById("image").files[0];
+	        let caption = document.getElementById("caption").value;
+
+	        formData.append("image", file);
+	        formData.append("caption", caption);
+
+	        fetch("/api/facebook/uploadImage", {
+	            method: "POST",
+	            body: formData
+	        })
+	        .then(r => r.text())
+	        .then(d => document.getElementById("uploadImageInfo").innerHTML = d)
+	        .catch(err => document.getElementById("uploadImageInfo").innerHTML = err);
+	    }
+
+	    function getLikes() {
+	        let postId = document.getElementById("postId").value;
+
+	        fetch("/api/facebook/likes?postId=" + postId)
+	            .then(res => res.json())
+	            .then(data => {
+	                let html = "";
+
+	                data.forEach(c => {
+	                    html += `
+	                        <div>
+	                            <strong>Total Likes:</strong> ${c.total_like_count}<br>
+	                            <strong>Reaction :</strong> ${c.reaction}<br>
+	                            <hr>
+	                        </div>
+	                    `;
+	                });
+
+	                document.getElementById("commentInfo").innerHTML = html;
+	            });
+	    }
+	</script>
+	</div>
+</body>
+</html>
